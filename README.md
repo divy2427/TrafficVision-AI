@@ -3,12 +3,22 @@
 A browser-based educational prototype that accepts a short traffic video, samples frames, runs YOLO vehicle detection, displays timestamped evidence frames, and exports a JSON report.
 
 ## What works
-- Browser video upload (MP4, MOV, AVI, MKV, WEBM; prototype cap 300 MB)
+- Browser photo and video upload (JPEG, PNG, WebP, BMP, MP4, MOV, AVI, MKV, WEBM; prototype cap 300 MB)
 - Configurable frame sampling interval
 - YOLOv8n detection for cars, motorcycles, buses, and trucks
 - Timestamped annotated evidence frames
 - Downloadable JSON analysis report
-- Possible wrong-way travel with timestamped evidence. Use a fixed-camera clip of a single direction of traffic and select the allowed on-screen direction before analyzing.
+
+The included checkpoint at `models/edgevision-full.pt` was fine-tuned on all 2,392 images in the
+[EdgeVision Dataset](https://data.mendeley.com/datasets/j82bnw7gsr/1) by Gajjar et al.
+(2026), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Photos use this model by default. For videos, enable **Use EdgeVision helmet model** in
+**Analysis settings**. Review flags against the evidence, including possible false positives on pedestrians.
+- Experimental helmet, excess motorcycle passenger and handheld-phone flags on sampled frames. Enable the separate seat-belt check for close-up footage with one centered driver and a clear view of their chest and shoulders. Repeat flags can refer to the same rider at different timestamps.
+
+The startup scripts download the pinned ONNX files from the [helmet model](https://huggingface.co/2vhoc/helmet-detection-traffic), [motorcycle violation model](https://huggingface.co/jashwanthpeddisetty0712/violation-detection-yolov8), and [seat-belt classifier](https://huggingface.co/RISEF/yolov11s-seatbelt). Review each model's terms and limitations before distributing or deploying it. Run `python download_safety_models.py` if you launch Uvicorn directly and still need these files.
+- Automatic direction inference for fixed-camera footage. At least three clear tracks must agree and account for at least 75% of the qualifying tracks. Vehicles moving against the inferred direction are flagged for review. Use the manual direction in Analysis settings when you know the allowed direction from road signs or lane markings.
+- Possible speeding with timestamped evidence. Use a fixed-camera clip showing one lane, two visible road markers with a known distance along that lane, and the posted speed limit. Enter the screen positions as percentages from the left for vertical markers or from the top for horizontal markers. Timing assumes ordinary constant-frame-rate video, and the app only measures tracks observed crossing both markers at least 0.4 seconds apart.
 
 ## What is not implemented
 This is an MVP, not a production enforcement system. It does **not** perform reliable number-plate localization/OCR, determine a legal violation, identify a registered owner, calculate official fines, or issue a challan. Those require jurisdiction-specific rules, validated models, secure integrations, and human/legal review. Do not treat model output as proof.

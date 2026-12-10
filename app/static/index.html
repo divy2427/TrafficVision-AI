@@ -18,28 +18,63 @@ button{background:#57d6b0;color:#092019;font-weight:800;border:0;border-radius:1
 .frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}.frame{background:#0b1625;border:1px solid #2a3d54;border-radius:12px;overflow:hidden}.frame img{width:100%;display:block}.frame div{padding:12px;font-size:13px;color:#c2d0df}
 .notice{background:#332b18;border:1px solid #705d2c;color:#f5dfaa;padding:14px;border-radius:12px;margin-top:20px;line-height:1.5}
 .hidden{display:none}a{color:#57d6b0}footer{padding:30px 20px;text-align:center;color:#71869d;font-size:12px}
+body{background:#0c111b}header{background:#101724;padding-block:18px}.brand span,a{color:#80e3bb}
+main{max-width:1050px;margin:52px auto}.hero p{margin-bottom:0}.panel{background:#141e2d;border-color:#29374a;padding:clamp(18px,4vw,32px)}
+.upload{background:#0d1522;border:1px dashed #50677e;border-radius:14px;padding:20px;margin:20px 0}
+.upload label{margin-top:0;font-size:16px;font-weight:700}.upload video{display:block;width:100%;max-height:350px;margin-top:16px;background:#090e16;border-radius:10px}.upload video.hidden{display:none}
+select,textarea{width:100%;padding:11px;border:1px solid #3b5069;background:#0b1625;color:#eaf0f8;border-radius:9px}
+details{margin:16px 0}summary{cursor:pointer;color:#c9d7e6}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #80e3bb;outline-offset:4px}
+#violations li,#review-list li{margin:.65rem 0}.notice{font-size:14px}
 </style></head>
 <body>
 <header><div class="brand">🚦 Traffic<span>Vision</span> AI</div><div class="pill">LOCAL PROTOTYPE · HUMAN REVIEW REQUIRED</div></header>
 <main>
-<section class="hero"><h1>Video-based traffic analysis</h1><p>Upload a traffic video to sample frames and detect common vehicle classes. Review the evidence before recording any finding. This learning prototype does not identify a registered owner, determine legal liability, or issue official challans.</p></section>
+<section class="hero"><h1>Traffic footage review</h1><p>Upload a photo or video to check for possible traffic violations and review the evidence.</p></section>
 <section class="panel">
-<h2 style="margin:0">Analyze a video</h2>
+<h2 style="margin:0">Analyze a photo or video</h2>
 <form id="form">
-<label for="video">Traffic video</label><input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,.mkv" required>
+<div class="upload"><label for="video">Choose a traffic photo or video</label><input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,.mkv,.jpg,.jpeg,.jfif,.png,.webp,.bmp" required>
+<video id="video-preview" class="hidden" controls muted playsinline preload="metadata" aria-label="Selected video preview"></video>
+<img id="image-preview" class="hidden" style="max-width:100%;max-height:350px;margin-top:16px" alt="Selected photo"></div>
+<details><summary>Analysis settings</summary>
 <label for="interval">Frame sampling interval (seconds)</label><input id="interval" name="sample_seconds" type="number" min=".5" max="10" step=".5" value="1">
 <label for="direction">Allowed direction in the video</label>
 <select id="direction" name="travel_direction">
+ <option value="auto">Infer from vehicle movement</option>
  <option value="">Vehicle detection only</option>
  <option value="left">Left</option><option value="right">Right</option>
  <option value="up">Up</option><option value="down">Down</option>
 </select>
-<p class="muted">To check for possible wrong-way travel, use a fixed-camera clip showing one direction of traffic and select the allowed direction as seen on screen.</p>
-<button id="submit" type="submit">Analyze video</button><div id="status" class="status" role="status"></div>
+<p class="muted">Automatic mode needs a fixed camera and several clear vehicle tracks. For a known one-way lane, you can set the allowed direction as seen on screen.</p>
+<label><input type="checkbox" name="driver_view"> Check seat belt in a close-up driver clip</label>
+<label><input type="checkbox" name="edgevision_pilot"> Use EdgeVision helmet model</label>
+<p class="muted">The pilot can mistake nearby pedestrians for riders. Check the evidence frame for each flag.</p>
+<p class="muted">Use footage where one driver's shoulders and chest are clearly visible and centered throughout. Use a driver-facing clip or crop the footage first.</p>
+</details>
+<details>
+<summary>Set up a speeding check</summary>
+<label for="speed-axis">Road markers</label>
+<select id="speed-axis" name="speed_axis">
+ <option value="">Speed check off</option>
+ <option value="x">Vertical lines for left–right travel</option>
+ <option value="y">Horizontal lines for up–down travel</option>
+</select>
+<p class="muted">Use one lane in a fixed-camera clip. Choose two visible lines across the lane. Enter their positions as percentages from the left or top edge, and measure the real distance between them along that lane.</p>
+<label for="speed-line-1">First marker (%)</label>
+<input id="speed-line-1" name="speed_line_1" type="number" min="0.1" max="99.9" step="any">
+<label for="speed-line-2">Second marker (%)</label>
+<input id="speed-line-2" name="speed_line_2" type="number" min="0.1" max="99.9" step="any">
+<label for="speed-distance">Measured distance (metres)</label>
+<input id="speed-distance" name="speed_distance_m" type="number" min="0.1" max="1000" step="any">
+<label for="speed-limit">Posted speed limit (km/h)</label>
+<input id="speed-limit" name="speed_limit_kmh" type="number" min="1" max="300" step="any">
+</details>
+<button id="submit" type="submit">Analyze</button><div id="status" class="status" role="status"></div>
 </form></section>
 <section id="results" class="panel hidden"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">Analysis results</h2><a id="download" href="#">Download JSON report</a></div>
 <div class="grid" id="metrics"></div><div class="notice" id="notice"></div>
-<h3>Possible wrong-way travel</h3><div id="violations"></div>
+<h3>Possible violations</h3>
+<p id="rule-check-status" class="muted"></p><div id="violations"></div>
 <h3>Review against the UP notification</h3>
 <p class="muted">The July 2020 schedule has been superseded. Use its offence descriptions as a historical reference for reviewer observations. <a id="up-source">2020 schedule</a> · <a id="up-replacement">Superseding notification</a></p>
 <form id="review-form">
@@ -58,6 +93,22 @@ button{background:#57d6b0;color:#092019;font-weight:800;border:0;border-radius:1
 </main><footer>TrafficVision AI · Educational prototype · Use authorized footage and protect personal data.</footer>
 <script>
 const form=document.querySelector('#form'), btn=document.querySelector('#submit'), statusEl=document.querySelector('#status');
+const videoInput=document.querySelector('#video'), videoPreview=document.querySelector('#video-preview');
+const imagePreview=document.querySelector('#image-preview');
+const isPhoto=file=>/\.(jpe?g|jfif|png|webp|bmp)$/i.test(file?.name || '');
+let previewUrl;
+videoInput.addEventListener('change',()=>{
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ videoPreview.removeAttribute('src');
+ imagePreview.removeAttribute('src');
+ const file=videoInput.files[0];
+ previewUrl=file ? URL.createObjectURL(file) : undefined;
+ const photo=isPhoto(file);
+ form.elements.edgevision_pilot.checked=photo;
+ if(previewUrl)(photo ? imagePreview : videoPreview).src=previewUrl;
+ imagePreview.classList.toggle('hidden',!previewUrl||!photo);
+ videoPreview.classList.toggle('hidden',!previewUrl||photo);
+});
 const reviewForm=document.querySelector('#review-form');
 const reviewRule=document.querySelector('#review-rule'), reviewFrame=document.querySelector('#review-frame');
 const reviewNote=document.querySelector('#review-note'), reviewList=document.querySelector('#review-list');
@@ -134,29 +185,81 @@ form.addEventListener('submit',async e=>{
  document.querySelector('#results').classList.add('hidden');
  const data=new FormData();data.append('video',file);data.append('sample_seconds',document.querySelector('#interval').value);
  const direction=document.querySelector('#direction').value;
- if(direction)data.append('travel_direction',direction);
+ if(direction&&!isPhoto(file))data.append('travel_direction',direction);
+ if(form.elements.driver_view.checked)data.append('driver_view','true');
+ data.append('edgevision_pilot',String(form.elements.edgevision_pilot.checked));
+ const axis=form.elements.speed_axis.value;
+ if(axis&&!isPhoto(file)){
+  data.append('speed_axis',axis);
+  for(const name of ['speed_line_1','speed_line_2','speed_distance_m','speed_limit_kmh']){
+   if(!form.elements[name].value){
+    statusEl.textContent='Fill in both marker positions, the measured distance and the speed limit.';
+    btn.disabled=false;
+    return;
+   }
+   data.append(name,form.elements[name].value);
+  }
+ }
  try{
   const r=await fetch('/api/analyze',{method:'POST',body:data});const j=await r.json();if(!r.ok)throw new Error(j.detail||'Analysis failed');
   document.querySelector('#results').classList.remove('hidden');
   document.querySelector('#metrics').innerHTML=[
-   ['Video length',j.duration_seconds+' s'],['Frames sampled',j.sampled_frames],['Vehicle detections',j.vehicle_detections],['Detector',j.model_available?'YOLOv8n loaded':'Unavailable']
+   [j.media_type==='image'?'Upload':'Video length',j.media_type==='image'?'Photo':j.duration_seconds+' s'],['Frames sampled',j.sampled_frames],['Vehicle detections',j.vehicle_detections],['Detector',j.model_available?'YOLOv8n loaded':'Unavailable']
   ].map(x=>`<div class="metric"><b>${x[1]}</b><small>${x[0]}</small></div>`).join('');
   document.querySelector('#notice').textContent=j.review_notice;
   const messages={
    disabled:'Select an allowed direction to run this check.',
    unavailable:'The vehicle detector was unavailable.',
    incomplete:'Vehicle tracking failed during analysis. Review any available evidence.',
+   uncertain:'Could not infer a dominant direction. Use a longer fixed-camera clip or set the known direction in Analysis settings.',
    completed:'No possible wrong-way travel was flagged.'
   };
   const violations=document.querySelector('#violations');
-  violations.textContent=messages[j.wrong_way_check] || '';
+  violations.replaceChildren();
+  if(!j.violations.length){
+   violations.textContent=j.media_type==='image' ?
+    'No visible violation was flagged. Review the photo if the rider is small, blurry, or obscured.' :
+    'No possible violations were flagged.';
+  }
+  const hasWrongWay=j.violations.some(event=>event.rule==='wrong_way_travel');
+  const speed=j.speed_check;
+  const speedMessage={
+   disabled:'Speed check off.',
+   unavailable:'Speed check unavailable. It requires a working detector and video frame rate.',
+   incomplete:'Speed check incomplete because vehicle tracking failed.',
+   completed:speed.vehicles_measured ? 'Speed measured for '+speed.vehicles_measured+' vehicle(s).' :
+    'No vehicle was tracked across both speed markers long enough to measure speed.'
+  };
+  document.querySelector('#rule-check-status').textContent=[
+   j.helmet_detector==='edgevision_full' ?
+    ({completed:'EdgeVision full-data helmet model completed.',unavailable:'EdgeVision helmet model unavailable.',
+      incomplete:'EdgeVision helmet model stopped before finishing.'}[j.safety_checks?.helmets]) : '',
+   j.helmet_detector==='edgevision_1000' ?
+    ({completed:'EdgeVision 1,000-image helmet model completed.',unavailable:'EdgeVision helmet model unavailable.',
+      incomplete:'EdgeVision helmet model stopped before finishing.'}[j.safety_checks?.helmets]) : '',
+   j.helmet_detector==='edgevision_pilot' ?
+    ({completed:'EdgeVision helmet pilot completed.',unavailable:'EdgeVision helmet pilot unavailable.',
+      incomplete:'EdgeVision helmet pilot stopped before finishing.'}[j.safety_checks?.helmets]) : '',
+   j.media_type==='image' ? 'Speed and direction checks require video.' : '',
+   j.inferred_direction ? 'Dominant traffic movement: '+j.inferred_direction+'.' : '',
+   j.media_type==='image'||(hasWrongWay && j.wrong_way_check==='completed') ? '' : messages[j.wrong_way_check],
+   j.media_type==='image' ? '' : speedMessage[speed.status],
+   {unavailable:'Motorcycle safety detector unavailable.',incomplete:'Motorcycle safety check incomplete.'}[j.safety_checks?.riders],
+   {needs_driver_view:'Seat-belt check needs a close-up driver clip.',unavailable:'Seat-belt detector unavailable.',
+    incomplete:'Seat-belt check incomplete.',completed:'Seat-belt classifier ran on the driver crop.'}[j.safety_checks?.seatbelt]
+  ].filter(Boolean).join(' ');
   if(j.violations.length){
-   if(j.wrong_way_check==='completed')violations.textContent='';
    const list=document.createElement('ul');
    for(const event of j.violations){
     const item=document.createElement('li'), link=document.createElement('a');
     link.href=event.image;
-    link.textContent=`${event.vehicle} #${event.track_id} at ${event.time}s · View evidence`;
+    const labels={helmet:'Possible missing helmet',motorcycle_passengers:'Possible excess motorcycle passengers',
+     handheld_device:'Possible phone use',seat_belt:'Possible missing seat belt'};
+    const detail=labels[event.rule] || (event.rule==='speeding' ?
+     `Possible speeding · ${event.speed_kmh} km/h (limit ${event.limit_kmh})` :
+     event.direction_source==='inferred' ? 'Travel against dominant direction' : 'Possible wrong-way travel');
+    const vehicle=event.track_id==null ? event.vehicle : `${event.vehicle} #${event.track_id}`;
+    link.textContent=`${detail} · ${vehicle} at ${event.time}s · View evidence`;
     item.append(link);
     list.append(item);
    }
