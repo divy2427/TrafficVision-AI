@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import math
 import json, shutil, uuid, time
 from typing import Optional
@@ -8,8 +9,11 @@ from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from .speed import SpeedCheck
 from .safety_checks import edgevision_flags, helmet_flags, load_detector, load_edgevision_pilot, rider_flags, seatbelt_flag
+from .penalties import evidence_penalty_label, penalty_reference
 
 ROOT = Path(__file__).resolve().parent.parent
+os.environ.setdefault("YOLO_CONFIG_DIR", str(ROOT / ".runtime" / "ultralytics"))
+os.environ.setdefault("MPLCONFIGDIR", str(ROOT / ".runtime" / "matplotlib"))
 UPLOADS = ROOT / "uploads"
 RESULTS = ROOT / "results"
 UPLOADS.mkdir(exist_ok=True)
@@ -50,6 +54,7 @@ async def analyze(video: UploadFile = File(...), sample_seconds: float = Form(1.
     extension = Path(video.filename or "").suffix.lower()
     is_image = extension in IMAGE_EXTENSIONS
     checkpoint = ("edgevision-full" if (ROOT / "models" / "edgevision-full.pt").is_file() else
+                  "joint-helmet-full" if (ROOT / "models" / "joint-helmet-full.pt").is_file() else
                   "edgevision-1000" if is_image and (ROOT / "models" / "edgevision-1000.pt").is_file()
                   else "edgevision-pilot")
     if edgevision_pilot is None:
@@ -219,6 +224,21 @@ async def analyze(video: UploadFile = File(...), sample_seconds: float = Form(1.
                     cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
                     cv2.putText(frame, event["rule"].replace("_", " ") + "?", (x1, max(20, y1 - 7)),
                                 cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2)
+            fine_labels = list(dict.fromkeys(evidence_penalty_label(event) for event in frame_violations))
+            if fine_labels:
+                height, width = frame.shape[:2]
+                shown = fine_labels[:3]
+                line_height = 24
+                banner_height = line_height * len(shown) + 8
+                top = max(0, height - banner_height)
+                cv2.rectangle(frame, (0, top), (width - 1, height - 1), (8, 12, 8), -1)
+                for index, label in enumerate(shown):
+                    text = "Possible penalty - " + label
+                    cv2.putText(frame, text[:120], (10, top + 20 + index * line_height),
+                                cv2.FONT_HERSHEY_SIMPLEX, .48, (190, 255, 69), 1, cv2.LINE_AA)
+                if len(fine_labels) > len(shown):
+                    cv2.putText(frame, "More in analysis report", (10, height - 6),
+                                cv2.FONT_HERSHEY_SIMPLEX, .4, (190, 255, 69), 1, cv2.LINE_AA)
             image_name = f"{job}_{len(previews)}.jpg"
             cv2.imwrite(str(RESULTS / image_name), frame, [int(cv2.IMWRITE_JPEG_QUALITY), 78])
             for violation in frame_violations:
@@ -285,6 +305,8 @@ async def analyze(video: UploadFile = File(...), sample_seconds: float = Form(1.
                                         if speed else None)},
         "review_notice": "Automated detections are suggestions only. Review every frame; this prototype does not establish a traffic offence or issue an official challan."
     }
+    for event in violations:
+        event["penalty_reference"] = penalty_reference(event)
     (RESULTS / f"{job}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 

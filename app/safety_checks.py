@@ -89,8 +89,9 @@ def load_edgevision_pilot(checkpoint="edgevision-pilot"):
 
 def edgevision_flags(detector, frame, checkpoint="edgevision-pilot"):
     options = dict(classes=[1], device="cpu", verbose=False)
-    result = detector.predict(frame, imgsz=640, conf=0.25, **options)[0]
-    if checkpoint in {"edgevision-1000", "edgevision-full"} and not len(result.boxes) and max(frame.shape[:2]) <= 320:
+    # The held-out NoHelmet F1 curve peaks near 0.12 for this checkpoint.
+    result = detector.predict(frame, imgsz=640, conf=0.12, **options)[0]
+    if checkpoint in {"edgevision-1000", "edgevision-full", "joint-helmet-full"} and not len(result.boxes) and max(frame.shape[:2]) <= 320:
         result = detector.predict(frame, imgsz=320, conf=0.55, **options)[0]
     return [
         {"rule": "helmet", "confidence": round(box.conf.item(), 3),
