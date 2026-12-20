@@ -1,89 +1,165 @@
-# TrafficVision AI — local traffic evidence review
+# TrafficVision AI
 
-A local browser app for reviewing possible traffic violations in photos and videos. Helmet checks use the included EdgeVision YOLO checkpoint by default. Analysis results show evidence images for human review; an automatic flag is not proof of an offence.
+**Local traffic video and image review with YOLO vehicle detection and a trained motorcycle helmet detector.** Upload footage, inspect annotated evidence frames, and review possible violations with Uttar Pradesh fine references.
 
-## What works
-- Browser photo and video upload (JPEG, PNG, WebP, BMP, MP4, MOV, AVI, MKV, WEBM; prototype cap 300 MB)
-- Configurable frame sampling interval
-- YOLOv8n detection for cars, motorcycles, buses, and trucks
-- Annotated evidence images for flagged frames
-- Helmet detections enabled by default for photos and videos
-- Evidence images show a possible Uttar Pradesh penalty reference when a supported violation is flagged
+> Automated detections and penalty references are suggestions for human review. This prototype does not establish an offence, impose a fine, or issue an official challan.
 
-The bundled `models/edgevision-full.pt` model has classes `BikeWithRider`, `NoHelmet`, and `Helmet`. The app flags `NoHelmet` boxes and enables this check by default. Its recorded validation metrics and limitations are in [docs/model-evaluation.md](docs/model-evaluation.md); these are early results, not a claim of production accuracy. Check its data sources and license before redistributing the weights.
+## Project overview
 
-Possible fine references are overlaid on evidence images and included in each API violation as `penalty_reference`. They use the Uttar Pradesh Traffic Directorate schedule and the Motor Vehicles Act. They are for reviewer guidance only: the software does not decide guilt, impose a fine, or issue a challan. Read [the penalty reference notes](docs/up-penalty-reference.md) before relying on a figure; jurisdiction, vehicle class, repeat history, exemptions and later notifications can change the result.
+TrafficVision AI is a browser-based local application for reviewing traffic footage. It detects cars, motorcycles, buses, and trucks, and can flag possible helmet violations. Optional checks include seat belts, handheld device use, motorcycle passenger count, travel direction, and speed when the video setup is calibrated.
 
-The two source datasets contain 10,858 images total. The EdgeVision base checkpoint had already been trained on its 2,392-image dataset. The final pass used all 8,466 Roboflow images, including the original validation and test splits. See the evaluation report: its test graphs apply to the earlier checkpoint and are not final-model accuracy.
+```mermaid
+flowchart LR
+    A[Photo or video] --> B[Vehicle detection]
+    B --> C[Helmet and optional safety checks]
+    C --> D[Evidence frames]
+    D --> E[Human review]
+    E --> F[Possible rule and penalty reference]
+```
 
-Other experimental checks can flag excess motorcycle passengers, phone use, and missing seat belts. A seat-belt check needs close-up footage with one centered driver and a clear view of their chest and shoulders. Repeat flags may refer to the same rider in different frames.
+## Features
 
-The startup scripts download the pinned ONNX files used by the optional rider and seat-belt checks. Review each model's terms before redistributing it. Run `python download_safety_models.py` if you launch Uvicorn directly and need those files.
-- Automatic direction inference for fixed-camera footage. At least three clear tracks must agree and account for at least 75% of the qualifying tracks. Vehicles moving against the inferred direction are flagged for review. Use the manual direction in Analysis settings when you know the allowed direction from road signs or lane markings.
-- Possible speeding with timestamped evidence. Use a fixed-camera clip showing one lane, two visible road markers with a known distance along that lane, and the posted speed limit. Enter the screen positions as percentages from the left for vertical markers or from the top for horizontal markers. Timing assumes ordinary constant-frame-rate video, and the app only measures tracks observed crossing both markers at least 0.4 seconds apart.
+- Upload photos or videos in a local browser.
+- Detect cars, motorcycles, buses, and trucks with YOLOv8.
+- Detect possible missing helmets using the included trained checkpoint.
+- Sample video frames at a configurable interval.
+- Review annotated evidence images with possible UP penalty references.
+- Optionally check direction, motorcycle passenger count, handheld devices, and seat belts.
+- Calibrate a fixed-camera speed check with two measured road markers.
+- Return results as JSON through the local API.
+- Run locally at `127.0.0.1`; footage stays on the computer.
 
-## What is not implemented
-This is an MVP, not a production enforcement system. It does **not** perform reliable number-plate localization/OCR, determine a legal violation, identify a registered owner, calculate official fines, or issue a challan. Those require jurisdiction-specific rules, validated models, secure integrations, and human/legal review. Do not treat model output as proof.
+## Model and classes
 
-## Requirements
-- Python 3.10 or 3.11 recommended
-- 8 GB RAM recommended (16 GB is more comfortable)
-- Internet for the first installation and initial YOLO model-weight download
-- Windows, macOS, or Linux
+The included `models/edgevision-full.pt` checkpoint uses these classes:
 
-## Run on Windows
-1. Install Python 3.10/3.11 and ensure Python is on PATH.
-2. Extract this ZIP.
+| Class ID | Class | Use in the app |
+| ---: | --- | --- |
+| 0 | `BikeWithRider` | Motorcycle and rider context |
+| 1 | `NoHelmet` | Possible helmet violation |
+| 2 | `Helmet` | Helmet detection class |
+
+The app flags detections of `NoHelmet`. Output should be reviewed frame by frame; distance, occlusion, image quality, camera angle, and unusual helmets can affect results.
+
+## Evaluation
+
+### Important: graphs are from the earlier checkpoint
+
+The final bundled checkpoint was trained cumulatively on **10,858 images**: the EdgeVision checkpoint trained on 2,392 images, followed by one training pass over all 8,466 Roboflow images at 256 px. That final pass included the Roboflow train, validation, and test splits. **There is no independent test score for the final checkpoint.**
+
+The graphs and metrics below are from the *earlier* checkpoint, evaluated on the 855-image Roboflow test split before that split was included in the final training pass. They do not measure the final all-images checkpoint and should not be described as its accuracy.
+
+### Earlier checkpoint metrics
+
+| Class | Precision | Recall | mAP@0.50 | mAP@0.50:0.95 |
+| --- | ---: | ---: | ---: | ---: |
+| BikeWithRider | 0.723 | 0.631 | 0.615 | 0.183 |
+| NoHelmet | 0.504 | 0.215 | 0.258 | 0.112 |
+| Helmet | 0.376 | 0.614 | 0.440 | 0.156 |
+| Overall | 0.534 | 0.487 | 0.438 | 0.150 |
+
+### Precision–recall curve
+
+![Precision–recall curve for the earlier checkpoint](docs/assets/test-pr-curve.png)
+
+### F1 score by confidence threshold
+
+![F1 curve for the earlier checkpoint](docs/assets/test-f1-curve.png)
+
+### Precision by confidence threshold
+
+![Precision curve for the earlier checkpoint](docs/assets/test-precision-curve.png)
+
+### Recall by confidence threshold
+
+![Recall curve for the earlier checkpoint](docs/assets/test-recall-curve.png)
+
+### Normalized confusion matrix
+
+![Normalized confusion matrix for the earlier checkpoint](docs/assets/test-confusion-normalized.png)
+
+### Class metric comparison
+
+![Per-class precision and recall comparison for the earlier checkpoint](docs/assets/helmet-model-comparison.svg)
+
+Metric details are in [`docs/helmet-test-metrics.json`](docs/helmet-test-metrics.json). The full evaluation notes, including limitations and training history, are in [`docs/model-evaluation.md`](docs/model-evaluation.md). To measure the current checkpoint fairly, evaluate it against a new independently labeled dataset that was not used for training or model selection.
+
+## Run locally
+
+### Windows
+
+1. Install Python 3.10 or 3.11.
+2. Download and extract this repository.
 3. Double-click `run_windows.bat`.
-4. Wait for packages and the YOLO model weights to install/download.
-5. Open http://127.0.0.1:8000 in your browser.
+4. On first run, allow the script to install Python packages and download optional models. Internet access is needed for setup.
+5. Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-## Run on macOS / Linux
-1. Install Python 3.10/3.11.
-2. Extract the ZIP and open a terminal in the extracted folder.
-3. Run `chmod +x run_mac_linux.sh && ./run_mac_linux.sh`.
-4. Open http://127.0.0.1:8000 in your browser.
+### macOS or Linux
 
-The first run can take several minutes. The EdgeVision helmet checkpoint is included in this repository. If it is missing or cannot load, check the terminal for the error; vehicle analysis may still start without helmet results.
+```bash
+chmod +x run_mac_linux.sh
+./run_mac_linux.sh
+```
 
-## Evaluate the helmet model
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). Keep the terminal open while using the app; press `Ctrl+C` to stop it.
 
-The repository does not include training images or labels. With a Roboflow YOLOv8 zip, prepare its labels in the app's class order. To train on the full 10,858-image source pool, use the EdgeVision base checkpoint (2,392 images) plus all three Roboflow splits (8,466 images):
+## API
+
+The FastAPI service exposes:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/` | Web interface |
+| `GET` | `/api/status` | Check vehicle model availability |
+| `POST` | `/api/analyze` | Analyze an uploaded image or video |
+| `GET` | `/api/report/{job_id}` | Retrieve a JSON analysis report |
+| `GET` | `/api/frame/{filename}` | Retrieve an evidence image |
+
+Each violation can include a `penalty_reference` with a possible amount, law section, and source. Amounts depend on the facts and current law; the app cannot determine legal guilt or issue a challan.
+
+## Training
+
+Training images and labels are not included. If you have the Roboflow YOLOv8 archive and permission to use it, the preparation script remaps its annotations into the app's class order and creates a config for the full image pool:
 
 ```powershell
 python scripts/prepare_helmet_dataset.py "path/to/helmet-dataset.zip"
 python scripts/train_joint_helmet.py --data datasets/helmet-joint/all-data.yaml --epochs 30 --imgsz 640 --deploy
 ```
 
-CPU training can take a long time; use a CUDA-enabled PyTorch installation and GPU where available. The preparation script maps `bike`, `no-helmet`, and `helmet` to `BikeWithRider`, `NoHelmet`, and `Helmet`, drops number-plate labels, and writes `all-data.yaml` for the full pool. Its train and validation paths both include all Roboflow images, so validation metrics from this config are training-set metrics, not generalization evidence. Do not call them held-out accuracy; get a new independent labeled dataset for final evaluation.
+`all-data.yaml` uses all three Roboflow splits for training and validation. Its validation metrics are training-pool metrics and are **not** independent accuracy results. Use a separate held-out dataset for an unbiased evaluation. See [`docs/model-evaluation.md`](docs/model-evaluation.md) and [`scripts/evaluate_helmet_model.py`](scripts/evaluate_helmet_model.py).
 
-## Privacy and safety
-- This prototype binds only to `127.0.0.1` (your own computer); do not expose it publicly.
-- Use only footage you have permission to process.
-- Avoid uploading footage containing children or unrelated bystanders where possible.
-- The app stores uploaded videos in `uploads/` and sampled frames/reports in `results/`. Delete these folders when finished.
-- Review all outputs. A false positive is possible.
+## Possible Uttar Pradesh penalties
 
-## Important model licensing note
-The included Ultralytics package and YOLO model are subject to Ultralytics' licensing terms (commonly AGPL-3.0 for the open-source offering, with separate commercial licensing options). Review the current license before redistribution, private/closed-source deployment, or commercial use. This ZIP is intended for learning and a local prototype.
+The evidence image and API report show a possible penalty reference for supported flags, including helmet (`₹1,000`), seat belt (`₹1,000`), handheld device (`₹1,000` first offence; `₹10,000` subsequent), and vehicle-class-dependent speeding amounts. Wrong-way movement is only a possible dangerous-driving review under section 184, not an automatic fine determination.
 
-## Project layout
+Sources and conditions are documented in [`docs/up-penalty-reference.md`](docs/up-penalty-reference.md), using the [UP Police Traffic Directorate schedule](https://www.uppolice.gov.in/article/en/about-us-traffic-directorate) and the [Motor Vehicles Act on India Code](https://www.indiacode.nic.in/bitstream/123456789/1798/1/eng.pdf). Verify the applicable rule, current notification, exemptions, vehicle class, and prior-offence status before relying on any amount.
+
+## Project structure
+
+```text
+TrafficVision-AI/
+├── app/
+│   ├── main.py                  # FastAPI routes and analysis pipeline
+│   ├── penalties.py             # Reviewer-facing fine references
+│   ├── safety_checks.py         # Helmet and optional safety detectors
+│   └── static/index.html        # Dark browser interface
+├── docs/
+│   ├── assets/                  # Evaluation graphs
+│   ├── model-evaluation.md      # Metrics context and limitations
+│   └── up-penalty-reference.md  # UP legal references
+├── models/edgevision-full.pt    # Included trained helmet checkpoint
+├── scripts/                    # Dataset prep, training, evaluation
+├── requirements.txt
+├── run_windows.bat
+├── run_mac_linux.sh
+└── README.md
 ```
-trafficvision_ai_prototype/
-  app/
-    main.py
-    static/index.html
-  uploads/       created automatically
-  results/       created automatically
-  requirements.txt
-  run_windows.bat
-  run_mac_linux.sh
-  README.md
-```
 
-## Next development milestones
-1. Add plate-region detection and OCR, with confidence scores and manual correction.
-2. Add a reviewer workflow for classifying potential violations.
-3. Store reviewed cases in a database with role-based access and audit logs.
-4. Add a configurable fine reference table only after verifying current local law.
-5. Add PDF evidence reports and secure retention/deletion controls.
+## Data, privacy, and licensing
+
+- Training datasets are not included. The Roboflow project identifies its dataset as [CC BY 4.0](https://universe.roboflow.com/traffic-bj3s2/helmet-and-number-plate-detection-for-motorbike-safety-iityz-lemuu/dataset/2). Verify dataset terms and attribution requirements before distributing weights or derivatives.
+- Review the EdgeVision dataset and checkpoint terms before redistribution.
+- Review Ultralytics licensing terms for your intended use.
+- The app stores uploaded media under `uploads/` and generated evidence/reports under `results/`. Delete those folders when finished.
+- The prototype binds to localhost by default. Avoid exposing it publicly without appropriate security and privacy controls.
+- Automated flags may be wrong. Human review is required, and the prototype does not produce an official challan.
