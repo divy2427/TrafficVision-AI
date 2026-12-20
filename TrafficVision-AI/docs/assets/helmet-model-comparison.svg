@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-labelledby="title desc">
+  <title id="title">Per-class precision and recall on the held-out test split</title>
+  <desc id="desc">At 640 pixels, BikeWithRider precision 72.3 percent and recall 63.1 percent; NoHelmet precision 50.4 percent and recall 21.5 percent; Helmet precision 37.6 percent and recall 61.4 percent.</desc>
+  <rect width="960" height="430" rx="22" fill="#0b0e0b"/>
+  <text x="46" y="55" fill="#edf2e8" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700">Earlier checkpoint · held-out test split</text>
+  <text x="46" y="83" fill="#929d8b" font-family="Segoe UI,Arial,sans-serif" font-size="14">Before all-source-pool training · 855 images · 640 px</text>
+  <g stroke="#293027" stroke-width="1"><path d="M285 110V322M410 110V322M535 110V322M660 110V322M785 110V322"/></g>
+  <g fill="#8f9988" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="middle"><text x="285" y="344">0%</text><text x="410" y="344">25%</text><text x="535" y="344">50%</text><text x="660" y="344">75%</text><text x="785" y="344">100%</text></g>
+  <g fill="#d8ded2" font-family="Segoe UI,Arial,sans-serif" font-size="15"><text x="46" y="149">BikeWithRider</text><text x="46" y="219">NoHelmet</text><text x="46" y="289">Helmet</text></g>
+  <g><rect x="285" y="126" width="362" height="22" rx="5" fill="#bcff45"/><rect x="285" y="151" width="316" height="22" rx="5" fill="#5d6d4c"/><rect x="285" y="196" width="252" height="22" rx="5" fill="#bcff45"/><rect x="285" y="221" width="108" height="22" rx="5" fill="#5d6d4c"/><rect x="285" y="266" width="188" height="22" rx="5" fill="#bcff45"/><rect x="285" y="291" width="307" height="22" rx="5" fill="#5d6d4c"/></g>
+  <g fill="#f2f5ef" font-family="Segoe UI,Arial,sans-serif" font-size="12" font-weight="700"><text x="656" y="143">72.3%</text><text x="610" y="168">63.1%</text><text x="546" y="213">50.4%</text><text x="402" y="238">21.5%</text><text x="482" y="283">37.6%</text><text x="601" y="308">61.4%</text></g>
+  <rect x="616" y="377" width="12" height="12" rx="3" fill="#bcff45"/><text x="635" y="388" fill="#aab4a3" font-family="Segoe UI,Arial,sans-serif" font-size="12">Precision</text><rect x="720" y="377" width="12" height="12" rx="3" fill="#5d6d4c"/><text x="739" y="388" fill="#aab4a3" font-family="Segoe UI,Arial,sans-serif" font-size="12">Recall</text>
+</svg>
