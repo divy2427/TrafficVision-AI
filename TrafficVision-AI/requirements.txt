@@ -1,7 +1,0 @@
-fastapi==0.115.12
-uvicorn[standard]==0.34.0
-python-multipart==0.0.20
-opencv-python-headless==4.11.0.86
-ultralytics==8.3.100
-lap==0.5.12
-onnxruntime>=1.20,<2
