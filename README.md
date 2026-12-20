@@ -8,13 +8,23 @@
 
 TrafficVision AI is a browser-based local application for reviewing traffic footage. It detects cars, motorcycles, buses, and trucks, and can flag possible helmet violations. Optional checks include seat belts, handheld device use, motorcycle passenger count, travel direction, and speed when the video setup is calibrated.
 
-```mermaid
-flowchart LR
-    A[Photo or video] --> B[Vehicle detection]
-    B --> C[Helmet and optional safety checks]
-    C --> D[Evidence frames]
-    D --> E[Human review]
-    E --> F[Possible rule and penalty reference]
+```text
+Photo or video
+      |
+      v
+Vehicle detection
+      |
+      v
+Helmet and optional safety checks
+      |
+      v
+Annotated evidence frames
+      |
+      v
+Human review
+      |
+      v
+Possible rule and penalty reference
 ```
 
 ## Features
@@ -58,29 +68,16 @@ The graphs and metrics below are from the *earlier* checkpoint, evaluated on the
 | Helmet | 0.376 | 0.614 | 0.440 | 0.156 |
 | Overall | 0.534 | 0.487 | 0.438 | 0.150 |
 
-### Precision–recall curve
+### Evaluation charts
 
-![Precision–recall curve for the earlier checkpoint](docs/assets/test-pr-curve.png)
+These chart files show the earlier checkpoint's results. They are linked here without embedding images in the README:
 
-### F1 score by confidence threshold
-
-![F1 curve for the earlier checkpoint](docs/assets/test-f1-curve.png)
-
-### Precision by confidence threshold
-
-![Precision curve for the earlier checkpoint](docs/assets/test-precision-curve.png)
-
-### Recall by confidence threshold
-
-![Recall curve for the earlier checkpoint](docs/assets/test-recall-curve.png)
-
-### Normalized confusion matrix
-
-![Normalized confusion matrix for the earlier checkpoint](docs/assets/test-confusion-normalized.png)
-
-### Class metric comparison
-
-![Per-class precision and recall comparison for the earlier checkpoint](docs/assets/helmet-model-comparison.svg)
+- [Precision–recall curve](docs/assets/test-pr-curve.png)
+- [F1 score by confidence threshold](docs/assets/test-f1-curve.png)
+- [Precision by confidence threshold](docs/assets/test-precision-curve.png)
+- [Recall by confidence threshold](docs/assets/test-recall-curve.png)
+- [Normalized confusion matrix](docs/assets/test-confusion-normalized.png)
+- [Per-class precision and recall comparison](docs/assets/helmet-model-comparison.svg)
 
 Metric details are in [`docs/helmet-test-metrics.json`](docs/helmet-test-metrics.json). The full evaluation notes, including limitations and training history, are in [`docs/model-evaluation.md`](docs/model-evaluation.md). To measure the current checkpoint fairly, evaluate it against a new independently labeled dataset that was not used for training or model selection.
 
@@ -116,6 +113,20 @@ The FastAPI service exposes:
 | `GET` | `/api/frame/{filename}` | Retrieve an evidence image |
 
 Each violation can include a `penalty_reference` with a possible amount, law section, and source. Amounts depend on the facts and current law; the app cannot determine legal guilt or issue a challan.
+
+## Datasets used
+
+The model training history combines two sources, for **10,858 unique images** in total:
+
+| Dataset | Images | Classes / details |
+| --- | ---: | --- |
+| EdgeVision helmet dataset | 2,392 | `BikeWithRider`, `NoHelmet`, `Helmet`; 8,275 bounding-box annotations. The included base checkpoint had already been trained on this dataset. |
+| Motorcycle Helmet and Number Plate Detection v2 (Roboflow) | 8,466 | `bike`, `helmet`, `no-helmet`, and `number-plate`; annotations are supplied in YOLOv8 format and include polygon labels. Number-plate labels were excluded from the helmet model. |
+| **Combined source pool** | **10,858** | Three helmet-model classes after remapping. |
+
+The Roboflow archive contains 5,921 training images, 1,690 validation images, and 855 test images. The final fine-tune used all three splits for one pass at 256 px. The split counts describe the archive; because validation and test images were included in that final pass, they are not held-out evaluation data for the bundled checkpoint.
+
+The Roboflow labels were converted to bounding boxes and remapped to the model class order: `bike` → `BikeWithRider`, `no-helmet` → `NoHelmet`, and `helmet` → `Helmet`. The EdgeVision dataset reports an average image resolution of 1,154 × 1,411 pixels. Training images and annotations are not included in this repository.
 
 ## Training
 
